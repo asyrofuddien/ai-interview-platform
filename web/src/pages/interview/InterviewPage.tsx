@@ -241,6 +241,22 @@ export default function InterviewPage() {
     );
   }
 
+  // ── State G: Error ─────────────────────────────────────────────────────
+  if (interviewState === "error") {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center space-y-4">
+        <div className="text-4xl">⚠️</div>
+        <h2 className="text-xl font-semibold">Session Error</h2>
+        <p className="text-sm text-muted-foreground">
+          The session encountered a problem. Please contact the interviewer for assistance.
+        </p>
+        <Button variant="outline" onClick={() => window.location.reload()}>
+          Try Again
+        </Button>
+      </div>
+    );
+  }
+
   // ── States B/C/D/E: Active interview ────────────────────────────────────
   const aiSpeaking = speaker === "ai";
   const candidateSpeaking = speaker === "candidate";

@@ -12,7 +12,7 @@ interface UseAudioWebSocketOptions {
   onReconnected?: () => void;
 }
 
-const RECONNECT_DELAYS = [1000, 2000, 4000];
+const RECONNECT_DELAYS = [1000, 2000, 4000, 8000, 16000];
 
 export function useAudioWebSocket({
   sessionId,
@@ -31,8 +31,11 @@ export function useAudioWebSocket({
     "disconnected"
   );
 
+  const heartbeatTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   const connect = useCallback(() => {
     if (wsRef.current?.readyState === WebSocket.OPEN) return;
+    if (wsRef.current?.readyState === WebSocket.CONNECTING) return;
 
     sessionEndedRef.current = false;
     setConnectionState("connecting");
@@ -47,6 +50,13 @@ export function useAudioWebSocket({
       setConnectionState("connected");
       reconnectAttemptsRef.current = 0;
       if (token) ws.send(JSON.stringify({ type: "auth", token }));
+      // Heartbeat: detect dead connections faster than TCP timeout
+      if (heartbeatTimerRef.current) clearInterval(heartbeatTimerRef.current);
+      heartbeatTimerRef.current = setInterval(() => {
+        if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: "ping" }));
+        }
+      }, 15_000);
     };
 
     // Only signal AI speaking once per turn (first binary chunk).
@@ -100,7 +110,11 @@ export function useAudioWebSocket({
             case "session_ended":
               sessionEndedRef.current = true;
               reconnectAttemptsRef.current = RECONNECT_DELAYS.length; // suppress reconnect
-              onStateChange("complete");
+              if (msg.reason === "error") {
+                onStateChange("error");
+              } else {
+                onStateChange("complete");
+              }
               break;
             case "error":
               if (!msg.recoverable) onStateChange("complete");
@@ -118,7 +132,8 @@ export function useAudioWebSocket({
 
     ws.onclose = () => {
       setConnectionState("disconnected");
-      if (sessionEndedRef.current) return; // session ended cleanly — do not reconnect
+      if (heartbeatTimerRef.current) { clearInterval(heartbeatTimerRef.current); heartbeatTimerRef.current = null; }
+      if (sessionEndedRef.current) return;
       const attempt = reconnectAttemptsRef.current;
       if (attempt < RECONNECT_DELAYS.length) {
         onStateChange("reconnecting");
@@ -146,6 +161,7 @@ export function useAudioWebSocket({
 
   const disconnect = useCallback(() => {
     if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+    if (heartbeatTimerRef.current) clearInterval(heartbeatTimerRef.current);
     reconnectAttemptsRef.current = RECONNECT_DELAYS.length; // prevent reconnect
     wsRef.current?.close();
   }, []);
@@ -153,6 +169,7 @@ export function useAudioWebSocket({
   useEffect(() => {
     return () => {
       if (reconnectTimerRef.current) clearTimeout(reconnectTimerRef.current);
+      if (heartbeatTimerRef.current) clearInterval(heartbeatTimerRef.current);
       wsRef.current?.close();
     };
   }, []);

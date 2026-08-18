@@ -369,12 +369,691 @@ end
 puts "  Done — #{B7_SKILLS.size} skills seeded."
 puts ""
 
+# ── Assessments ─────────────────────────────────────────────────────────────
+# We need to set the tenant context for TenantScoped models to work.
+
+puts "== Seeding Assessments =="
+
+ASSESSMENT_TENANT_ID = 1
+ASSESSMENT_USER_ID = 1
+
+def find_skill_attrs(skill_id)
+  B7_SKILLS.find { |s| s[:skill_id] == skill_id }
+end
+
+ASSESSMENTS_DATA = [
+  {
+    name: "Fullstack Developer Assessment",
+    time_limit_min: 60,
+    language: "en",
+    system_prompt: "You are a senior technical interviewer conducting a comprehensive fullstack developer assessment. Evaluate the candidate across frontend, backend, system design, and soft skills. Ask behavioral and technical questions. Be professional and thorough.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 3, display_order: 1 },
+      { skill_id: "SK-ENG-002", expected_level: 3, display_order: 2 },
+      { skill_id: "SK-ENG-003", expected_level: 2, display_order: 3 },
+      { skill_id: "SK-ENG-004", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-ENG-005", expected_level: 3, display_order: 5 },
+      { skill_id: "SK-ENG-006", expected_level: 2, display_order: 6 },
+      { skill_id: "SK-SOFT-001", expected_level: 3, display_order: 7 },
+      { skill_id: "SK-SOFT-002", expected_level: 3, display_order: 8 },
+      { skill_id: "SK-PM-001", expected_level: 2, display_order: 9 }
+    ]
+  },
+  {
+    name: "Senior Frontend Engineer Assessment",
+    time_limit_min: 45,
+    language: "en",
+    system_prompt: "You are a senior frontend engineer interviewer. Focus on React expertise, state management, performance optimization, and frontend architecture decisions. Evaluate the candidate's depth in frontend technologies and their ability to make architectural trade-offs.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 4, display_order: 1 },
+      { skill_id: "SK-ENG-009", expected_level: 4, display_order: 2 },
+      { skill_id: "SK-ENG-003", expected_level: 3, display_order: 3 },
+      { skill_id: "SK-ENG-006", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-SOFT-001", expected_level: 3, display_order: 5 },
+      { skill_id: "SK-PM-001", expected_level: 3, display_order: 6 }
+    ]
+  },
+  {
+    name: "Backend Developer Assessment (Node.js)",
+    time_limit_min: 45,
+    language: "en",
+    system_prompt: "You are a backend engineering interviewer specializing in Node.js and API design. Evaluate the candidate's understanding of backend patterns, database design, API architecture, and system reliability.",
+    skills: [
+      { skill_id: "SK-ENG-002", expected_level: 3, display_order: 1 },
+      { skill_id: "SK-ENG-004", expected_level: 3, display_order: 2 },
+      { skill_id: "SK-ENG-005", expected_level: 3, display_order: 3 },
+      { skill_id: "SK-ENG-003", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-ENG-006", expected_level: 2, display_order: 5 },
+      { skill_id: "SK-SOFT-002", expected_level: 3, display_order: 6 }
+    ]
+  },
+  {
+    name: "DevOps Engineer Assessment",
+    time_limit_min: 60,
+    language: "en",
+    system_prompt: "You are a DevOps and infrastructure interviewer. Evaluate CI/CD knowledge, cloud infrastructure, Docker, monitoring, and incident response. Focus on practical experience and production reliability.",
+    skills: [
+      { skill_id: "SK-ENG-007", expected_level: 4, display_order: 1 },
+      { skill_id: "SK-ENG-008", expected_level: 4, display_order: 2 },
+      { skill_id: "SK-ENG-006", expected_level: 3, display_order: 3 },
+      { skill_id: "SK-ENG-010", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-ENG-003", expected_level: 3, display_order: 5 },
+      { skill_id: "SK-SOFT-001", expected_level: 3, display_order: 6 }
+    ]
+  },
+  {
+    name: "Tech Lead Assessment",
+    time_limit_min: 90,
+    language: "en",
+    system_prompt: "You are interviewing for a Tech Lead position. Evaluate leadership, system design, mentoring ability, product thinking, and technical depth across the stack. Focus on decision-making, trade-offs, and stakeholder management.",
+    skills: [
+      { skill_id: "SK-ENG-003", expected_level: 4, display_order: 1 },
+      { skill_id: "SK-SOFT-004", expected_level: 4, display_order: 2 },
+      { skill_id: "SK-SOFT-007", expected_level: 4, display_order: 3 },
+      { skill_id: "SK-PM-001", expected_level: 4, display_order: 4 },
+      { skill_id: "SK-PM-004", expected_level: 3, display_order: 5 },
+      { skill_id: "SK-SOFT-001", expected_level: 4, display_order: 6 },
+      { skill_id: "SK-PM-002", expected_level: 3, display_order: 7 },
+      { skill_id: "SK-PM-003", expected_level: 3, display_order: 8 }
+    ]
+  },
+  {
+    name: "Junior Developer Assessment (Bahasa Indonesia)",
+    time_limit_min: 30,
+    language: "id",
+    system_prompt: "Anda adalah interviewer teknologi yang melakukan asesmen untuk posisi Junior Developer. Evaluasi pemahaman kandidat tentang dasar-dasar programming, kemampuan belajar, dan soft skills. Gunakan Bahasa Indonesia dalam wawancara.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 2, display_order: 1 },
+      { skill_id: "SK-ENG-002", expected_level: 2, display_order: 2 },
+      { skill_id: "SK-SOFT-002", expected_level: 2, display_order: 3 },
+      { skill_id: "SK-SOFT-005", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-SOFT-001", expected_level: 2, display_order: 5 }
+    ]
+  },
+  {
+    name: "Product Manager Technical Assessment",
+    time_limit_min: 45,
+    language: "en",
+    system_prompt: "You are interviewing a Product Manager candidate. Evaluate their technical understanding, product thinking, data-driven decision making, and stakeholder management. Focus on how they bridge business and engineering.",
+    skills: [
+      { skill_id: "SK-PM-001", expected_level: 4, display_order: 1 },
+      { skill_id: "SK-PM-003", expected_level: 4, display_order: 2 },
+      { skill_id: "SK-PM-004", expected_level: 4, display_order: 3 },
+      { skill_id: "SK-PM-002", expected_level: 3, display_order: 4 },
+      { skill_id: "SK-SOFT-001", expected_level: 4, display_order: 5 },
+      { skill_id: "SK-SOFT-003", expected_level: 3, display_order: 6 }
+    ]
+  },
+  {
+    name: "Quick Screening - Software Engineer",
+    time_limit_min: 10,
+    language: "en",
+    system_prompt: "This is a quick 10-minute screening interview. Ask 2-3 high-level questions to assess basic technical competence and communication skills. Keep it efficient.",
+    skills: [
+      { skill_id: "SK-ENG-003", expected_level: 2, display_order: 1 },
+      { skill_id: "SK-SOFT-001", expected_level: 2, display_order: 2 },
+      { skill_id: "SK-SOFT-002", expected_level: 2, display_order: 3 }
+    ]
+  }
+]
+
+assessment_count = 0
+ASSESSMENTS_DATA.each do |data|
+  assessment = Assessment.find_or_initialize_by(
+    name: data[:name],
+    tenant_id: ASSESSMENT_TENANT_ID
+  )
+
+  assessment.assign_attributes(
+    created_by: ASSESSMENT_USER_ID,
+    time_limit_min: data[:time_limit_min],
+    language: data[:language],
+    system_prompt: data[:system_prompt]
+  )
+
+  if assessment.save
+    action = assessment.previously_new_record? ? "Created" : "Updated"
+    puts "  #{action}: #{assessment.name} (#{assessment.time_limit_min}min, #{assessment.language})"
+
+    data[:skills].each do |skill_data|
+      skill_attrs = find_skill_attrs(skill_data[:skill_id])
+      next unless skill_attrs
+
+      skill = AssessmentSkill.find_or_initialize_by(
+        assessment: assessment,
+        skill_id: skill_data[:skill_id]
+      )
+
+      skill.assign_attributes(
+        skill_label: skill_attrs[:skill_label],
+        is_custom: false,
+        scope_include: skill_attrs[:scope_include],
+        scope_exclude: skill_attrs[:scope_exclude],
+        l1_anchor: skill_attrs[:l1_anchor],
+        l2_anchor: skill_attrs[:l2_anchor],
+        l3_anchor: skill_attrs[:l3_anchor],
+        l4_anchor: skill_attrs[:l4_anchor],
+        l5_anchor: skill_attrs[:l5_anchor],
+        expected_level: skill_data[:expected_level],
+        display_order: skill_data[:display_order]
+      )
+
+      if skill.save
+        assessment_count += 1
+      else
+        puts "    ERROR skill #{skill_data[:skill_id]}: #{skill.errors.full_messages.join(', ')}"
+      end
+    end
+  else
+    puts "  ERROR: #{assessment.errors.full_messages.join(', ')}"
+  end
+end
+
+puts "  Done — #{ASSESSMENTS_DATA.size} assessments, #{assessment_count} skills seeded."
+puts ""
+
+# ── Vacancies ───────────────────────────────────────────────────────────────
+
+puts "== Seeding Vacancies =="
+
+VACANCIES_DATA = [
+  {
+    role_title: "Senior Fullstack Engineer",
+    culture_dimensions: "Strong ownership mentality, collaborative, comfortable with ambiguity, values code quality and clean architecture.",
+    competency_expectations: "3+ years fullstack experience. Strong in React and Node.js. Understands system design and database optimization. Comfortable with CI/CD and cloud deployment.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 4 },
+      { skill_id: "SK-ENG-002", expected_level: 4 },
+      { skill_id: "SK-ENG-003", expected_level: 3 },
+      { skill_id: "SK-ENG-004", expected_level: 3 },
+      { skill_id: "SK-ENG-005", expected_level: 3 },
+      { skill_id: "SK-SOFT-001", expected_level: 3 },
+      { skill_id: "SK-SOFT-004", expected_level: 3 }
+    ]
+  },
+  {
+    role_title: "Frontend Engineer - React Specialist",
+    culture_dimensions: "Detail-oriented, design-conscious, passionate about user experience and performance. Proactive in suggesting UI improvements.",
+    competency_expectations: "2+ years React experience. Deep understanding of hooks, state management, and component architecture. Experience with TypeScript and testing.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 4 },
+      { skill_id: "SK-ENG-009", expected_level: 3 },
+      { skill_id: "SK-ENG-006", expected_level: 3 },
+      { skill_id: "SK-SOFT-001", expected_level: 3 },
+      { skill_id: "SK-PM-001", expected_level: 2 }
+    ]
+  },
+  {
+    role_title: "Backend Engineer - API & Data",
+    culture_dimensions: "Data-driven, methodical, values reliability and observability. Comfortable with complex data flows and async processing.",
+    competency_expectations: "2+ years backend experience. Strong in API design, database optimization, and background job processing. Experience with PostgreSQL preferred.",
+    skills: [
+      { skill_id: "SK-ENG-002", expected_level: 4 },
+      { skill_id: "SK-ENG-004", expected_level: 4 },
+      { skill_id: "SK-ENG-005", expected_level: 3 },
+      { skill_id: "SK-ENG-006", expected_level: 3 },
+      { skill_id: "SK-SOFT-002", expected_level: 3 }
+    ]
+  },
+  {
+    role_title: "DevOps / Platform Engineer",
+    culture_dimensions: "Proactive about reliability, thinks in systems, values automation and monitoring. Comfortable with on-call and incident response.",
+    competency_expectations: "3+ years DevOps experience. Strong in Docker, CI/CD, cloud infrastructure (AWS/GCP). Experience with monitoring and alerting systems.",
+    skills: [
+      { skill_id: "SK-ENG-007", expected_level: 4 },
+      { skill_id: "SK-ENG-008", expected_level: 4 },
+      { skill_id: "SK-ENG-010", expected_level: 3 },
+      { skill_id: "SK-ENG-003", expected_level: 3 },
+      { skill_id: "SK-SOFT-001", expected_level: 3 }
+    ]
+  },
+  {
+    role_title: "Tech Lead - Engineering",
+    culture_dimensions: "Natural leader, mentors others, balances technical depth with strategic thinking. Strong communicator across technical and non-technical stakeholders.",
+    competency_expectations: "5+ years engineering experience, 2+ years leading teams. Strong system design, mentoring, and product thinking. Track record of shipping complex features.",
+    skills: [
+      { skill_id: "SK-ENG-003", expected_level: 5 },
+      { skill_id: "SK-SOFT-004", expected_level: 4 },
+      { skill_id: "SK-SOFT-007", expected_level: 4 },
+      { skill_id: "SK-PM-001", expected_level: 4 },
+      { skill_id: "SK-PM-004", expected_level: 4 },
+      { skill_id: "SK-SOFT-001", expected_level: 4 }
+    ]
+  },
+  {
+    role_title: "Junior Software Developer",
+    culture_dimensions: "Eager to learn, growth mindset, humble, collaborative. Comfortable asking questions and receiving feedback.",
+    competency_expectations: "0-1 year experience or fresh graduate. Basic programming knowledge in any language. Shows potential and willingness to learn.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 2 },
+      { skill_id: "SK-ENG-002", expected_level: 2 },
+      { skill_id: "SK-SOFT-005", expected_level: 3 },
+      { skill_id: "SK-SOFT-002", expected_level: 2 },
+      { skill_id: "SK-SOFT-001", expected_level: 2 }
+    ]
+  },
+  {
+    role_title: "Mobile Developer (React Native)",
+    culture_dimensions: "User-focused, performance-conscious, cross-platform thinker. Values code sharing and native experience parity.",
+    competency_expectations: "2+ years React Native experience. Understanding of native iOS/Android concepts. Experience with state management and offline-first patterns.",
+    skills: [
+      { skill_id: "SK-ENG-001", expected_level: 3 },
+      { skill_id: "SK-ENG-009", expected_level: 3 },
+      { skill_id: "SK-ENG-006", expected_level: 2 },
+      { skill_id: "SK-SOFT-001", expected_level: 3 },
+      { skill_id: "SK-PM-001", expected_level: 2 }
+    ]
+  },
+  {
+    role_title: "QA / Test Engineer",
+    culture_dimensions: "Quality advocate, detail-oriented, thinks from user perspective. Comfortable with automation and manual testing.",
+    competency_expectations: "2+ years QA experience. Strong in test strategy, automation (Jest, Cypress, Playwright), and CI/CD integration. Understands API testing.",
+    skills: [
+      { skill_id: "SK-ENG-006", expected_level: 4 },
+      { skill_id: "SK-ENG-005", expected_level: 2 },
+      { skill_id: "SK-SOFT-002", expected_level: 3 },
+      { skill_id: "SK-SOFT-001", expected_level: 3 },
+      { skill_id: "SK-PM-003", expected_level: 2 }
+    ]
+  }
+]
+
+vacancy_count = 0
+VACANCIES_DATA.each do |data|
+  vacancy = Vacancy.find_or_initialize_by(
+    role_title: data[:role_title],
+    tenant_id: ASSESSMENT_TENANT_ID
+  )
+
+  vacancy.assign_attributes(
+    created_by: ASSESSMENT_USER_ID,
+    culture_dimensions: data[:culture_dimensions],
+    competency_expectations: data[:competency_expectations]
+  )
+
+  if vacancy.save
+    action = vacancy.previously_new_record? ? "Created" : "Updated"
+    puts "  #{action}: #{vacancy.role_title}"
+
+    data[:skills].each do |skill_data|
+      skill_attrs = find_skill_attrs(skill_data[:skill_id])
+      next unless skill_attrs
+
+      skill = VacancySkill.find_or_initialize_by(
+        vacancy: vacancy,
+        skill_id: skill_data[:skill_id]
+      )
+
+      skill.assign_attributes(
+        skill_label: skill_attrs[:skill_label],
+        expected_level: skill_data[:expected_level]
+      )
+
+      if skill.save
+        vacancy_count += 1
+      else
+        puts "    ERROR skill #{skill_data[:skill_id]}: #{skill.errors.full_messages.join(', ')}"
+      end
+    end
+  else
+    puts "  ERROR: #{vacancy.errors.full_messages.join(', ')}"
+  end
+end
+
+puts "  Done — #{VACANCIES_DATA.size} vacancies, #{vacancy_count} skills seeded."
+puts ""
+
+# ── Sessions (with transcripts, coverage, portfolios) ───────────────────────
+
+puts "== Seeding Sessions & Portfolios =="
+
+# Helper to generate realistic transcript data
+def generate_transcript_turns(session_id, assessment_skills)
+  turns = []
+  turn_number = 1
+
+  # Opening
+  turns << { session_id: session_id, turn_number: turn_number, speaker: 'ai',
+             text: "Welcome to your interview session. I'm here to assess your skills across several areas. Let's begin with some questions about your experience. Can you tell me about your background and what technologies you've worked with?" }
+  turn_number += 1
+
+  # Generate 8-15 turns
+  num_turns = rand(8..15)
+  candidate_responses = [
+    "I have experience working with React and Node.js in my previous projects. I've built several fullstack applications using TypeScript and PostgreSQL.",
+    "In my last role, I was responsible for designing the API architecture and implementing the database schema. I used PostgreSQL with proper indexing for performance.",
+    "I believe in writing clean, maintainable code. I follow SOLID principles and write unit tests for critical paths. I also do code reviews for my team.",
+    "When faced with a complex problem, I break it down into smaller pieces and tackle each one. I also consider the trade-offs between different approaches.",
+    "I've worked in agile teams with two-week sprints. I'm comfortable with daily standups, sprint planning, and retrospectives.",
+    "I think communication is key in a team. I try to explain technical concepts clearly and listen actively to others' ideas.",
+    "For state management in React, I typically use Redux Toolkit or Context API depending on the complexity. I prefer Redux for larger apps.",
+    "I've set up CI/CD pipelines using GitHub Actions. I automated testing, linting, and deployment to staging environments.",
+    "I understand the importance of security. I always validate inputs, use parameterized queries, and never commit secrets to version control.",
+    "I've mentored junior developers by pairing with them, reviewing their code, and helping them understand architectural decisions.",
+    "One project I'm proud of is a real-time collaboration tool I built using WebSockets. It handled 500+ concurrent users.",
+    "I think product thinking is important for engineers. I try to understand the user problem before jumping into implementation.",
+    "I'm always learning new technologies. Recently I've been exploring Rust and WebAssembly for performance-critical features.",
+    "I've handled production incidents by following runbooks, communicating status to stakeholders, and doing thorough post-mortems."
+  ]
+
+  num_turns.times do
+    # AI question
+    skill = assessment_skills.sample
+    ai_question = case skill[:skill_label]
+    when /React|Frontend/
+      "Can you describe your experience with React component architecture? How do you handle state management in complex applications?"
+    when /Backend|Node/
+      "Tell me about your experience designing REST APIs. How do you handle error cases and ensure API reliability?"
+    when /System Design|Architecture/
+      "How would you design a real-time chat system that needs to scale to thousands of concurrent users?"
+    when /Database|SQL/
+      "Describe your approach to database schema design. How do you optimize slow queries?"
+    when /Testing/
+      "What's your testing strategy? How do you decide what to test and how thoroughly?"
+    when /DevOps|CI/
+      "Walk me through your experience with CI/CD pipelines. How do you ensure deployments are reliable?"
+    when /Security/
+      "What security considerations do you keep in mind when building web applications?"
+    when /Communication|Soft/
+      "Tell me about a time you had to explain a complex technical concept to a non-technical stakeholder."
+    when /Leadership|Ownership/
+      "Describe a situation where you took initiative on a project without being asked. What was the outcome?"
+    when /Product/
+      "How do you balance technical perfection with shipping features quickly?"
+    else
+      "Can you tell me more about your experience with #{skill[:skill_label]}?"
+    end
+
+    turns << { session_id: session_id, turn_number: turn_number, speaker: 'ai', text: ai_question }
+    turn_number += 1
+
+    # Candidate response
+    turns << { session_id: session_id, turn_number: turn_number, speaker: 'candidate',
+               text: candidate_responses.sample }
+    turn_number += 1
+  end
+
+  # Closing
+  turns << { session_id: session_id, turn_number: turn_number, speaker: 'ai',
+             text: "Thank you for your time today. That concludes our interview. We'll review your responses and get back to you soon." }
+
+  turns
+end
+
+session_data = [
+  # Ended sessions with portfolios
+  { assessment_name: "Fullstack Developer Assessment", status: "ended", end_reason: "all_covered",
+    candidate_id: 101, candidate_name: "Budi Santoso",
+    started_at: 3.hours.ago, ended_at: 1.hour.ago, duration_seconds: 2400,
+    portfolio_status: "complete", portfolio_generated: true },
+  { assessment_name: "Fullstack Developer Assessment", status: "ended", end_reason: "time_ceiling",
+    candidate_id: 102, candidate_name: "Siti Rahayu",
+    started_at: 5.hours.ago, ended_at: 3.hours.ago, duration_seconds: 2700,
+    portfolio_status: "complete", portfolio_generated: true },
+  { assessment_name: "Senior Frontend Engineer Assessment", status: "ended", end_reason: "all_covered",
+    candidate_id: 103, candidate_name: "Andi Wijaya",
+    started_at: 1.day.ago, ended_at: 1.day.ago + 40.minutes, duration_seconds: 2400,
+    portfolio_status: "complete", portfolio_generated: true },
+  { assessment_name: "Backend Developer Assessment (Node.js)", status: "ended", end_reason: "manual_assessor",
+    candidate_id: 104, candidate_name: "Dewi Lestari",
+    started_at: 2.days.ago, ended_at: 2.days.ago + 35.minutes, duration_seconds: 2100,
+    portfolio_status: "complete", portfolio_generated: true },
+  { assessment_name: "DevOps Engineer Assessment", status: "ended", end_reason: "all_covered",
+    candidate_id: 105, candidate_name: "Rizky Pratama",
+    started_at: 2.days.ago, ended_at: 2.days.ago + 55.minutes, duration_seconds: 3300,
+    portfolio_status: "complete", portfolio_generated: true },
+  { assessment_name: "Junior Developer Assessment (Bahasa Indonesia)", status: "ended", end_reason: "all_covered",
+    candidate_id: 106, candidate_name: "Maya Putri",
+    started_at: 3.days.ago, ended_at: 3.days.ago + 25.minutes, duration_seconds: 1500,
+    portfolio_status: "complete", portfolio_generated: true },
+  # Active sessions
+  { assessment_name: "Fullstack Developer Assessment", status: "active",
+    candidate_id: 107, candidate_name: "Fajar Nugroho",
+    started_at: 30.minutes.ago, portfolio_status: "pending" },
+  { assessment_name: "Tech Lead Assessment", status: "active",
+    candidate_id: 108, candidate_name: "Rina Susanti",
+    started_at: 15.minutes.ago, portfolio_status: "pending" },
+  # Pending sessions
+  { assessment_name: "Senior Frontend Engineer Assessment", status: "pending",
+    candidate_id: 109, candidate_name: "Hendra Kurniawan" },
+  { assessment_name: "Quick Screening - Software Engineer", status: "pending",
+    candidate_id: 110, candidate_name: "Lestari Indah" },
+  # Failed session
+  { assessment_name: "Backend Developer Assessment (Node.js)", status: "failed", end_reason: "error",
+    candidate_id: 111, candidate_name: "Tommy Sugiarto",
+    started_at: 1.day.ago, ended_at: 1.day.ago + 5.minutes, duration_seconds: 300,
+    portfolio_status: "failed" }
+]
+
+session_count = 0
+session_data.each_with_index do |data, idx|
+  assessment = Assessment.find_by(name: data[:assessment_name], tenant_id: ASSESSMENT_TENANT_ID)
+  next unless assessment
+
+  session = Session.find_or_initialize_by(
+    invite_token: SecureRandom.hex(20),
+    tenant_id: ASSESSMENT_TENANT_ID
+  )
+
+  # Use predictable invite token for existing sessions
+  existing_session = Session.find_by(
+    candidate_id: data[:candidate_id],
+    tenant_id: ASSESSMENT_TENANT_ID
+  )
+
+  if existing_session
+    session = existing_session
+    puts "  Session for #{data[:candidate_name]} already exists (skipped)"
+    next
+  end
+
+  session.assign_attributes(
+    assessment: assessment,
+    candidate_id: data[:candidate_id],
+    candidate_name: data[:candidate_name],
+    status: data[:status],
+    end_reason: data[:end_reason],
+    started_at: data[:started_at],
+    ended_at: data[:ended_at],
+    duration_seconds: data[:duration_seconds]
+  )
+
+  if session.save
+    session_count += 1
+    puts "  Session: #{data[:candidate_name]} — #{data[:status]} (#{assessment.name})"
+
+    # Create coverage maps for ended/active sessions
+    if %w[ended active].include?(data[:status])
+      assessment.assessment_skills.each do |a_skill|
+        states = if data[:status] == 'ended'
+                   ['covered', 'covered', 'covered', 'partial']
+                 else
+                   ['not_yet', 'initiated', 'partial']
+                 end
+
+        CoverageMap.create!(
+          session: session,
+          skill_id: a_skill.skill_id,
+          skill_label: a_skill.skill_label,
+          is_discovered: false,
+          state: states.sample,
+          probe_count: data[:status] == 'ended' ? rand(2..6) : rand(0..2),
+          last_signal: "Probe completed for #{a_skill.skill_label}"
+        )
+      end
+    end
+
+    # Create transcript turns for ended/active sessions
+    if %w[ended active].include?(data[:status])
+      turns = generate_transcript_turns(session.id, assessment.assessment_skills)
+      turns.each do |turn_attrs|
+        TranscriptTurn.create!(turn_attrs)
+      end
+    end
+
+    # Create portfolio for ended sessions
+    if data[:portfolio_generated] && data[:status] == 'ended'
+      portfolio = Portfolio.create!(
+        session: session,
+        candidate_id: data[:candidate_id],
+        generation_status: data[:portfolio_status],
+        generated_at: data[:portfolio_status] == 'complete' ? data[:ended_at] : nil,
+        generation_error: data[:portfolio_status] == 'failed' ? "Gemini API timeout after 30s" : nil
+      )
+
+      # Create portfolio skills
+      assessment.assessment_skills.each do |a_skill|
+        ai_level = case data[:portfolio_status]
+                   when 'complete'
+                     levels = [a_skill.expected_level - 1, a_skill.expected_level, a_skill.expected_level + 1].select { |l| l >= 1 && l <= 5 }
+                     levels.sample
+                   when 'failed'
+                     nil
+                   end
+        next unless ai_level
+
+        confidence = ['high', 'medium', 'medium', 'low'].sample
+        PortfolioSkill.create!(
+          portfolio: portfolio,
+          skill_id: a_skill.skill_id,
+          skill_label: a_skill.skill_label,
+          is_discovered: false,
+          ai_level: ai_level,
+          ai_confidence: confidence,
+          evidence: [
+            "Candidate demonstrated understanding of #{a_skill.skill_label.downcase} concepts",
+            "Applied practical knowledge during the interview"
+          ],
+          competency_summary: "Shows #{confidence} competence in #{a_skill.skill_label}. Level #{ai_level} based on interview responses."
+        )
+      end
+
+      puts "    Portfolio: #{data[:portfolio_status]} (#{assessment.assessment_skills.size} skills)"
+    end
+  else
+    puts "  ERROR session: #{session.errors.full_messages.join(', ')}"
+  end
+end
+
+puts "  Done — #{session_count} sessions seeded."
+puts ""
+
+# ── Fit-Gap Reports ─────────────────────────────────────────────────────────
+
+puts "== Seeding Fit-Gap Reports =="
+
+fit_gap_count = 0
+Portfolio.complete.includes(:session, :portfolio_skills).each do |portfolio|
+  session = portfolio.session
+  next unless session
+
+  # Find matching vacancy (random match)
+  vacancy = Vacancy.where(tenant_id: ASSESSMENT_TENANT_ID).order('RANDOM()').first
+  next unless vacancy
+
+  # Skip if report already exists
+  next if FitGapReport.exists?(portfolio: portfolio, vacancy: vacancy)
+
+  skill_comparisons = []
+  vacancy.vacancy_skills.each do |v_skill|
+    p_skill = portfolio.portfolio_skills.find_by(skill_id: v_skill.skill_id)
+
+    if p_skill
+      result = if p_skill.ai_level >= v_skill.expected_level
+                 p_skill.ai_level > v_skill.expected_level ? 'exceed' : 'match'
+               else
+                 'gap'
+               end
+
+      skill_comparisons << {
+        skill_id: v_skill.skill_id,
+        skill_label: v_skill.skill_label,
+        expected_level: v_skill.expected_level,
+        actual_level: p_skill.ai_level,
+        confidence: p_skill.ai_confidence,
+        result: result
+      }
+    else
+      skill_comparisons << {
+        skill_id: v_skill.skill_id,
+        skill_label: v_skill.skill_label,
+        expected_level: v_skill.expected_level,
+        actual_level: nil,
+        confidence: nil,
+        result: 'not_assessed'
+      }
+    end
+  end
+
+  match_count = skill_comparisons.count { |sc| sc[:result] == 'match' }
+  gap_count = skill_comparisons.count { |sc| sc[:result] == 'gap' }
+  exceed_count = skill_comparisons.count { |sc| sc[:result] == 'exceed' }
+
+  FitGapReport.create!(
+    portfolio: portfolio,
+    vacancy: vacancy,
+    skill_comparisons: skill_comparisons,
+    culture_narrative: "Candidate demonstrates #{['strong', 'moderate', 'developing'].sample} cultural alignment with the team's values around #{['ownership', 'collaboration', 'communication'].sample}.",
+    overall_narrative: "Overall assessment: #{match_count} matches, #{gap_count} gaps, #{exceed_count} exceeds out of #{skill_comparisons.size} skills evaluated. #{gap_count > 0 ? 'Some areas need development.' : 'Strong fit across all evaluated skills.'}"
+  )
+
+  fit_gap_count += 1
+  puts "  Fit-Gap: #{portfolio.candidate_id} → #{vacancy.role_title}"
+end
+
+puts "  Done — #{fit_gap_count} fit-gap reports seeded."
+puts ""
+
+# ── Assessor Overrides (sample) ─────────────────────────────────────────────
+
+puts "== Seeding Assessor Overrides =="
+
+override_count = 0
+PortfolioSkill.includes(:portfolio).where(portfolios: { generation_status: 'complete' }).limit(10).each do |p_skill|
+  next if p_skill.assessor_override
+
+  # Randomly decide whether to add override (50% chance)
+  next unless rand(2) == 1
+
+  override_level = [p_skill.ai_level - 1, p_skill.ai_level, p_skill.ai_level + 1]
+                    .select { |l| l >= 1 && l <= 5 }
+                    .sample
+
+  AssessorOverride.create!(
+    portfolio_skill: p_skill,
+    ai_level: p_skill.ai_level,
+    override_level: override_level,
+    assessor_notes: "After reviewing the interview transcript, I believe the candidate's actual level is #{override_level}. #{override_level > p_skill.ai_level ? 'Showed stronger evidence than AI detected.' : 'Some responses indicated less depth than AI assessed.'}",
+    overridden_by: ASSESSMENT_USER_ID,
+    overridden_at: Time.current
+  )
+
+  override_count += 1
+  puts "  Override: #{p_skill.skill_label} (AI: #{p_skill.ai_level} → Assessor: #{override_level})"
+end
+
+puts "  Done — #{override_count} assessor overrides seeded."
+puts ""
+
 # ── Print usage instructions ──────────────────────────────────────────────────
 
 org = ActiveRecord::Base.connection.select_one(
   "SELECT id, scheme FROM public.organizations WHERE scheme = '#{TEST_ORG[:scheme]}' LIMIT 1"
 )
 
+total_assessments = Assessment.where(tenant_id: ASSESSMENT_TENANT_ID).count
+total_vacancies = Vacancy.where(tenant_id: ASSESSMENT_TENANT_ID).count
+total_sessions = Session.where(tenant_id: ASSESSMENT_TENANT_ID).count
+total_portfolios = Portfolio.count
+total_fit_gaps = FitGapReport.count
+
+puts ""
+puts "== Summary =="
+puts "  Assessments    : #{total_assessments}"
+puts "  Vacancies      : #{total_vacancies}"
+puts "  Sessions       : #{total_sessions}"
+puts "  Portfolios     : #{total_portfolios}"
+puts "  Fit-Gap Reports: #{total_fit_gaps}"
 puts ""
 puts "== Done! =="
 puts ""

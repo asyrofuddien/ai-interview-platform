@@ -163,7 +163,7 @@ class AudioWebSocketMiddleware
       state.ai_audio_chunks = (state.ai_audio_chunks || 0) + 1
 
       begin
-        browser_ws.send(pcm_bytes.bytes)
+        browser_ws.send(pcm_bytes)
       rescue StandardError => e
         Rails.logger.error("[AudioWS] Failed to send audio to browser: #{e.class}: #{e.message}")
       end
@@ -383,10 +383,11 @@ class AudioWebSocketMiddleware
     if state.reconnect_attempts < MAX_RECONNECT_ATTEMPTS
       schedule_gemini_reconnect(browser_ws, state, code)
     else
-      Rails.logger.error("[AudioWS] Gemini reconnection failed after #{MAX_RECONNECT_ATTEMPTS} attempts")
+      Rails.logger.error("[AudioWS] Gemini reconnection failed after #{MAX_RECONNECT_ATTEMPTS} attempts (last code=#{code} reason=#{reason})")
       Sessions::EndHandler.new(state.session).call(reason: 'error')
-      send_json(browser_ws, type: 'session_ended', reason: 'error',
-                            message: 'The session encountered a problem. Please contact the interviewer.')
+      error_message = 'The session encountered a problem. Please contact the interviewer.'
+      error_message += " (Gemini: code=#{code})" if code.present? && code != 1000
+      send_json(browser_ws, type: 'session_ended', reason: 'error', message: error_message)
       browser_ws.close
     end
   end
@@ -397,7 +398,7 @@ class AudioWebSocketMiddleware
     state.reconnecting = true
 
     Rails.logger.warn("[AudioWS] Gemini closed unexpectedly (code=#{code}) — retry #{state.reconnect_attempts}/#{MAX_RECONNECT_ATTEMPTS} in #{backoff}s")
-    send_json(browser_ws, type: 'reconnecting') if state.reconnect_attempts == 1
+    send_json(browser_ws, type: 'reconnecting', attempt: state.reconnect_attempts, max: MAX_RECONNECT_ATTEMPTS)
     if state.model_speaking
       state.model_speaking = false
       send_json(browser_ws, type: 'speaker_changed', speaker: 'candidate')
@@ -419,6 +420,10 @@ class AudioWebSocketMiddleware
     message = JSON.parse(data)
 
     case message['type']
+    when 'ping'
+      send_json(browser_ws, type: 'pong')
+    when 'auth'
+      # Handled during authenticate_and_load
     when 'debug_force_reconnect'
       if Rails.env.development?
         Rails.logger.warn("[AudioWS] DEBUG: forcing Gemini disconnect for session #{state.session&.id}")

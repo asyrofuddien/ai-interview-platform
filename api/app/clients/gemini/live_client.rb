@@ -7,9 +7,9 @@ require 'base64'
 module Gemini
   # Manages a persistent WebSocket connection to Gemini Live API.
   class LiveClient
-    GEMINI_WS_URL = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent'
+    GEMINI_WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=#{ENV.fetch("GEMINI_API_KEY")}".freeze
 
-    INACTIVITY_TIMEOUT = 30 # reconnect if Gemini produces no meaningful response
+    INACTIVITY_TIMEOUT = ENV.fetch('GEMINI_INACTIVITY_TIMEOUT', 60).to_i # reconnect if Gemini produces no meaningful response
     GATE_OPEN_DELAY    = 0.8 # delay opening mic gate so frontend audio buffer drains and avoids echo loop
 
     # Silence pump: synthetic silent PCM frames sent during browser silence so Gemini's VAD detects end-of-speech.
